@@ -727,6 +727,32 @@ const TOOLS = [
     keywords: "age calculator date of birth exact age eligibility limit cut off date years months days" },
 ];
 
+// ---------- Preset size pages ----------
+// "Compress image to 20 KB", "Compress PDF to 200 KB"...: the same tool opened with that limit already set,
+// plus advice for that size. People search for the exact number a form gives them, so each size gets its own page.
+const IMG_SIZES = [
+  { kb: 10, use: "signatures on online application forms, which often have to be between 10 and 20 KB", px: "about 200 to 300 pixels wide", tip: "Crop tightly around the signature first and write it with a dark pen on white paper; empty space and grey paper waste bytes." },
+  { kb: 20, use: "signatures and small photos on exam, job and university portals, where 20 KB is one of the most common limits", px: "about 300 to 400 pixels wide", tip: "If the form also gives pixel sizes, set them in the Photo & signature resizer instead; it handles pixels and KB together." },
+  { kb: 30, use: "applicant photos on job and exam forms, often asked for as \"20 to 50 KB\" or \"under 30 KB\"", px: "about 350 to 450 pixels wide", tip: "Use a plain light background. A busy background takes more bytes, so the face gets less detail." },
+  { kb: 50, use: "photos on visa, admission and government forms, and profile pictures on many sites", px: "about 500 to 700 pixels wide", tip: "Face photos look clear at 50 KB if the face fills most of the picture, so crop before compressing." },
+  { kb: 100, use: "photos and scanned pages for online forms and email, the most common limit of all", px: "about 800 to 1000 pixels wide", tip: "A scanned page of text stays readable at 100 KB. Photograph it flat in daylight so the paper comes out white, not grey." },
+  { kb: 200, use: "scans of certificates, ID cards and mark sheets on application portals", px: "about 1200 to 1400 pixels wide", tip: "For a document with small print, 200 KB is the safest choice if the form allows it." },
+  { kb: 500, use: "high-quality uploads: marketplace listings, website images and detailed document scans", px: "about 1600 to 2000 pixels wide", tip: "WebP gives the same quality in a smaller file for websites. For forms, keep JPG." },
+];
+const PDF_SIZES = [
+  { kb: 100, use: "single-page certificates and forms on strict application portals", pages: "1 or 2 pages", tip: "Turn on Black & white for text documents; it often makes the difference at 100 KB." },
+  { kb: 200, use: "certificates, mark sheets and ID copies on job, exam and admission portals", pages: "2 to 4 pages", tip: "If a 3 or 4 page PDF won't fit, try Black & white before choosing Smallest." },
+  { kb: 300, use: "multi-page certificates and supporting documents on government and visa forms", pages: "3 to 6 pages", tip: "Remove pages the form doesn't need with Split PDF first. Fewer pages leave more room for each." },
+  { kb: 500, use: "application packs, statements and longer documents", pages: "up to about 10 pages", tip: "Balanced keeps normal text crisp at 500 KB, so you rarely need Smallest." },
+  { kb: 1000, label: "1 MB", use: "email attachments and portals with a 1 MB limit, such as many visa and university systems", pages: "10 to 20 pages", tip: "Sharp is usually affordable at 1 MB; pick it if the document has small print or stamps." },
+  { kb: 2000, label: "2 MB", use: "longer reports, scanned books and portals with a 2 MB limit", pages: "20 pages or more", tip: "A 2 MB limit is generous. If your PDF is just over, Balanced gets it under with almost no visible change." },
+];
+const sizeLabel = (s) => s.label || `${s.kb} KB`;
+const SIZE_PAGES = [
+  ...IMG_SIZES.map((s) => ({ ...s, base: "compress-image", label: sizeLabel(s), slug: `compress-image-to-${s.kb}kb` })),
+  ...PDF_SIZES.map((s) => ({ ...s, base: "compress-pdf", label: sizeLabel(s), slug: `compress-pdf-to-${s.kb >= 1000 ? `${s.kb / 1000}mb` : `${s.kb}kb`}` })),
+];
+
 // ---------- Ads: Google AdSense, on tools pages only ----------
 // Every page carries the account meta tag (AdSense verifies the whole domain); the AdSense
 // loader itself is only added to tools pages. Ad units are made after approval: put their slot
@@ -827,6 +853,12 @@ page("tools/index", "Free tools",
     </section>
 
     <section class="t-section">
+      <div class="t-section-head"><h2>Popular sizes</h2></div>
+      <nav class="t-sizes" aria-label="Compress image to"><span>Compress image to</span>${SIZE_PAGES.filter((p) => p.base === "compress-image").map((p) => `<a href="/tools/${p.slug}">${p.label}</a>`).join("")}</nav>
+      <nav class="t-sizes" aria-label="Compress PDF to"><span>Compress PDF to</span>${SIZE_PAGES.filter((p) => p.base === "compress-pdf").map((p) => `<a href="/tools/${p.slug}">${p.label}</a>`).join("")}</nav>
+    </section>
+
+    <section class="t-section">
       <div class="t-section-head"><h2>Guides</h2><a class="t-count" href="/guides/">All guides</a></div>
       <div class="g-grid">
         ${GUIDES.slice(0, 6).map((g) => guideCard(g, "h3")).join("\n        ")}
@@ -870,7 +902,13 @@ page("tools/privacy", "Website privacy & ads",
     </article>`, { shell: "tools", cat: "" });
 
 // One tool page: breadcrumbs, title, the tool itself, then how-to, tips, FAQ and a sidebar.
-function toolPage(t, { h1, lead, description, workspace, steps, tips, faqs, scripts, appCategory = "UtilitiesApplication", schemaDesc }) {
+const TOOL_OPTS = {}; // each tool's page options, reused by its preset size pages
+function toolPage(t, opts) {
+  const { slug = t.slug, title = t.title, h1, lead, description, workspace, steps, tips, faqs, scripts, appCategory = "UtilitiesApplication", schemaDesc } = opts;
+  if (slug === t.slug) TOOL_OPTS[t.slug] = opts;
+  const sizes = SIZE_PAGES.filter((p) => p.base === t.slug);
+  const sizeNav = sizes.length ? `
+    <nav class="t-sizes" aria-label="Popular sizes"><span>${t.slug === "compress-pdf" ? "Compress PDF to" : "Compress image to"}</span>${sizes.map((p) => p.slug === slug ? `<b>${p.label}</b>` : `<a href="/tools/${p.slug}">${p.label}</a>`).join("")}</nav>` : "";
   const faqData = [];
   const faqHtml = faqs.map(([q, a]) => (faqData.push([q, a]), `<details><summary>${q}</summary><p>${a}</p></details>`)).join("\n          ");
   const [, catLabel] = TOOL_CATS.find(([id]) => id === t.cat);
@@ -878,8 +916,9 @@ function toolPage(t, { h1, lead, description, workspace, steps, tips, faqs, scri
   const mini = (o) => o.slug
     ? `<a class="t-mini" href="/tools/${o.slug}"><span class="t-ico sm" style="--c:${o.color}">${icon(o.icon)}</span><span>${o.title}<small>Open tool</small></span></a>`
     : `<div class="t-mini"><span class="t-ico sm" style="--c:${o.color}">${icon(o.icon)}</span><span>${o.title}<small>Coming soon</small></span></div>`;
-  page(`tools/${t.slug}`, t.title, description,
-    `    <nav class="t-crumbs" aria-label="Breadcrumb"><a href="/tools/">Tools</a>${icon("chevron_right")}<a href="/tools/#${t.cat}">${catLabel}</a>${icon("chevron_right")}<span>${esc(t.title)}</span></nav>
+  const crumbTool = slug === t.slug ? `<span>${esc(t.title)}</span>` : `<a href="/tools/${t.slug}">${esc(t.title)}</a>${icon("chevron_right")}<span>${esc(title)}</span>`;
+  page(`tools/${slug}`, title, description,
+    `    <nav class="t-crumbs" aria-label="Breadcrumb"><a href="/tools/">Tools</a>${icon("chevron_right")}<a href="/tools/#${t.cat}">${catLabel}</a>${icon("chevron_right")}${crumbTool}</nav>
     <div class="t-title">
       <span class="t-ico big" style="--c:${t.color}">${icon(t.icon)}</span>
       <div>
@@ -890,6 +929,7 @@ function toolPage(t, { h1, lead, description, workspace, steps, tips, faqs, scri
 
     <h2 class="sr-only">${h1} tool</h2>
 ${workspace}
+${sizeNav}
 
     ${adSlot("leader")}
 
@@ -926,7 +966,7 @@ ${workspace}
     cat: t.cat,
     scripts,
     faqs: faqData,
-    schema: [{ "@type": "WebApplication", name: t.title, url: urlOf(`tools/${t.slug}`), inLanguage: "en",
+    schema: [{ "@type": "WebApplication", name: title, url: urlOf(`tools/${slug}`), inLanguage: "en",
       applicationCategory: appCategory, operatingSystem: "Any", browserRequirements: "Requires JavaScript",
       description: schemaDesc, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, publisher: { "@id": `${SITE}/#org` } }],
   });
@@ -1444,6 +1484,58 @@ toolPage(tool("compress-image"), {
   appCategory: "MultimediaApplication",
   schemaDesc: "Free tool to compress JPG, PNG and WebP images by quality or to a target size such as 100 KB, with resizing, format conversion and ZIP download.",
 });
+
+// Preset size pages: the tool's own workspace with the limit filled in, so it works the moment a file is added
+for (const s of SIZE_PAGES) {
+  const t = tool(s.base), base = TOOL_OPTS[s.base], L = s.label, img = s.base === "compress-image";
+  const workspace = img
+    ? base.workspace.replace('value="quality" checked', 'value="quality"').replace('value="target">', 'value="target" checked>').replace('id="target" type="number" inputmode="numeric" min="5" value="100"', `id="target" type="number" inputmode="numeric" min="5" value="${s.kb}"`)
+    : base.workspace.replace('id="maxkb" type="number" inputmode="numeric" min="20" placeholder="No limit"', `id="maxkb" type="number" inputmode="numeric" min="20" placeholder="No limit" value="${s.kb}"`);
+  const what = img ? "image" : "PDF";
+  SEO_TITLES[`tools/${s.slug}`] = `Compress ${img ? "Image" : "PDF"} to ${L} Online, Free | Memento Tools`;
+  toolPage(t, {
+    ...base, workspace, slug: s.slug, title: `Compress ${what} to ${L}`,
+    h1: `Compress ${what} to ${L}`,
+    lead: img
+      ? `Get a JPG, PNG or WebP photo under ${L}, for ${s.use}. The ${L} limit is already set: add your image and download.`
+      : `Get a PDF under ${L}, for ${s.use}. The ${L} limit is already set: choose your PDF and tap Compress.`,
+    description: img
+      ? `Compress a JPG, PNG or WebP image to under ${L} for free, in your browser. The ${L} limit is preset, many images at once, nothing uploaded.`
+      : `Compress a PDF to under ${L} for free, in your browser. The ${L} limit is preset, with optional black & white. Nothing is uploaded.`,
+    steps: img ? [
+      ["Add your image.", `Select it, drag it in, or paste a screenshot. It's compressed to under ${L} straight away.`],
+      ["Check the result.", `The new size shows next to each image. If one is marked in red, it couldn't fit ${L} without becoming too small; try a tighter crop.`],
+      ["Download.", "Save it, or download several at once as a ZIP."],
+    ] : [
+      ["Choose your PDF.", "Pick it from your phone or computer, or drag it onto the box."],
+      ["Tap Compress PDF.", `The ${L} limit is already filled in. Balanced suits most documents.`],
+      ["Check and download.", `Open the result to make sure every page is readable, then download it.`],
+    ],
+    tips: img ? [
+      ["aspect_ratio", `${L} fits ${s.px}.`, "That's the size a JPG usually ends up at this limit. The tool shrinks the pixels only when quality alone isn't enough."],
+      ["crop", "Crop first.", s.tip],
+      ["image", "Keep it JPG.", "Forms accept JPG everywhere. PNG barely shrinks, so it's converted unless you choose otherwise."],
+      ["location_off", "Location removed.", "Phone photos can carry GPS data; the compressed copy doesn't."],
+    ] : [
+      ["description", `${L} suits ${s.pages}.`, "That's roughly what stays readable at this limit with the Balanced setting. Longer documents may need Black & white."],
+      ["contrast", "Black & white saves a lot.", s.tip],
+      ["zoom_in", "Check every page.", "Very small limits can blur tiny print. Open the PDF before uploading it."],
+      ["photo_library", "Starting from photos?", "Use Image to PDF; it makes the PDF and fits the size in one go."],
+    ],
+    faqs: img ? [
+      [`How do I compress an image to ${L}?`, `Add the image on this page: the ${L} target is already set. The tool keeps the highest quality that fits under ${L}, and makes the picture smaller in pixels only if it has to. Then tap Save.`],
+      [`Will my photo look bad at ${L}?`, `At ${L} a photo of ${s.px} looks normal on a form. Bigger pictures get scaled down to fit, so if the form also gives a pixel size, use the Photo & signature resizer for both at once.`],
+      [`What is ${L} usually needed for?`, `It's a common limit for ${s.use}. Always use the exact number your form gives; you can change it in the box above.`],
+      ["Are my images uploaded anywhere?", "No. Everything happens inside your browser. Your images never reach our servers."],
+    ] : [
+      [`How do I compress a PDF to ${L}?`, `Choose your PDF on this page: the ${L} limit is already filled in. Tap Compress PDF, check the new size, then download. If it can't get under ${L}, turn on Black & white and try again.`],
+      [`How many pages fit in ${L}?`, `Usually ${s.pages} of normal documents with the Balanced setting. Photos and coloured backgrounds take more space; black-and-white text takes less.`],
+      [`What is a ${L} PDF usually needed for?`, `It's a common limit for ${s.use}. Use the exact number the form gives; you can change it in the box.`],
+      ["Is my PDF uploaded anywhere?", "No. It's compressed inside your browser and never reaches our servers."],
+    ],
+    schemaDesc: `Free tool to compress ${img ? "JPG, PNG and WebP images" : "PDF files"} to under ${L}, in the browser.`,
+  });
+}
 
 // Encrypted document kit
 toolPage(tool("encrypt-files"), {

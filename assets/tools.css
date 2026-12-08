@@ -592,6 +592,11 @@ a.t-mini:hover { color: var(--brand-ink); }
 .g-app-cta { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; background: #1fe05a; color: #06150b; font-weight: 800; font-size: 14.5px; white-space: nowrap; }
 .g-app:hover { border-color: #1fe05a; }
 .g-side-h { font-size: 16px; margin-bottom: 12px; }
+.t-sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 6px; }
+.t-sizes > span { font-weight: 700; font-size: 14.5px; color: var(--soft); margin-right: 4px; }
+.t-sizes a, .t-sizes b { padding: 7px 14px; border-radius: 999px; font-size: 14.5px; font-weight: 700; text-decoration: none; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.t-sizes a:hover { border-color: var(--brand-ink); color: var(--brand-ink); }
+.t-sizes b { background: var(--brand-soft); border-color: #c4eed2; color: var(--brand-ink); }
 .g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .g-card { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--text); }
 .g-card:hover { border-color: var(--brand-ink); }
